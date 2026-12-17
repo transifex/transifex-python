@@ -1,3 +1,4 @@
+import json
 from operator import itemgetter
 
 import pytest
@@ -443,6 +444,30 @@ class TestCDSHandler(object):
         )
         with pytest.raises(Exception):
             cds_handler.push_source_strings([], False)
+
+    @responses.activate
+    @pytest.mark.parametrize('kwargs, expected', [
+        ({}, False),
+        ({'force_source_update': False}, False),
+        ({'force_source_update': True}, True),
+    ])
+    def test_push_source_strings_force_source_update(self, kwargs, expected):
+        cds_host = 'https://some.host'
+        cds_handler = CDSHandler(
+            ['el', 'en'],
+            'some_token',
+            secret='some_secret',
+            host=cds_host
+        )
+        responses.add(
+            responses.POST, cds_host + '/content/',
+            status=200, json={'data': []}
+        )
+
+        cds_handler.push_source_strings([SourceString('a')], **kwargs)
+
+        body = json.loads(responses.calls[0].request.body)
+        assert body['meta']['force_source_update'] is expected
 
     @responses.activate
     @patch('transifex.native.cds.logger')
