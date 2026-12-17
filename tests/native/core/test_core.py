@@ -380,8 +380,15 @@ class TestNative(object):
 
         strings = [SourceString('a'), SourceString('b')]
         mytx = self._get_tx()
-        mytx.push_source_strings(strings, False, True, True, True, False)
-        mock_push_strings.assert_called_once_with(strings, False, True, True, True, False)
+        mytx.push_source_strings(strings, False, True, True, True, True)
+        mock_push_strings.assert_called_once_with(
+            strings,
+            purge=False,
+            do_not_keep_translations=True,
+            override_tags=True,
+            override_occurrences=True,
+            force_source_update=True,
+        )
 
     @patch('transifex.native.core.MemoryCache.update')
     @patch('transifex.native.core.CDSHandler.fetch_translations')

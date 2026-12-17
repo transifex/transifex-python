@@ -230,7 +230,13 @@ class TxNative(object):
         """
         self._check_initialization()
         response = self._cds_handler.push_source_strings(
-            strings, purge, do_not_keep_translations, override_tags, override_occurrences, force_source_update)
+            strings,
+            purge=purge,
+            do_not_keep_translations=do_not_keep_translations,
+            override_tags=override_tags,
+            override_occurrences=override_occurrences,
+            force_source_update=force_source_update,
+        )
         return response.status_code, json.loads(response.content)
 
     def get_push_status(self, job_path):

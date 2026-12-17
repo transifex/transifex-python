@@ -203,9 +203,12 @@ class Push(CommandMixin):
             'to Transifex...'.format(total)
         )
         status_code, response_content = tx.push_source_strings(
-            self.string_collection.strings.values(), self.purge,
-            self.do_not_keep_translations, self.override_tags,
-            self.override_occurrences, self.force_source_update
+            self.string_collection.strings.values(),
+            purge=self.purge,
+            do_not_keep_translations=self.do_not_keep_translations,
+            override_tags=self.override_tags,
+            override_occurrences=self.override_occurrences,
+            force_source_update=self.force_source_update,
         )
 
         if self.no_wait:
