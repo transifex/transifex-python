@@ -430,3 +430,82 @@ def run_and_compare(expected, **kwargs):
     # command.string_collection.strings is like: {<key>: <SourceString>}
     found = command.subcommands['push'].string_collection.strings.values()
     assert set(found) == set(expected)
+
+
+@mock.patch(PATH_PUSH_STATUS)
+@mock.patch(PATH_PUSH_STRINGS)
+@mock.patch(PATH_READ_FILE)
+@mock.patch(PATH_FIND_FILES)
+def test_force_source_update(mock_find_files, mock_read, mock_push_strings,
+                             mock_push_status):
+    mock_push_strings.return_value = 202, PUSH_CDS_JSON
+    mock_push_status.return_value = 200, PUSH_CDS_STATUS_JSON
+    mock_find_files.return_value = [
+        TranslatableFile('dir1', '1.py', 'locdir1'),
+    ]
+    mock_read.side_effect = PYTHON_FILES
+
+    command = get_transifex_command()
+    call_command(command, 'push', force_source_update=True)
+
+    _, kwargs = mock_push_strings.call_args
+    assert kwargs['force_source_update'] is True
+
+
+@mock.patch(PATH_PUSH_STATUS)
+@mock.patch(PATH_PUSH_STRINGS)
+@mock.patch(PATH_READ_FILE)
+@mock.patch(PATH_FIND_FILES)
+def test_no_force_source_update_by_default(mock_find_files, mock_read,
+                                           mock_push_strings,
+                                           mock_push_status):
+    mock_push_strings.return_value = 202, PUSH_CDS_JSON
+    mock_push_status.return_value = 200, PUSH_CDS_STATUS_JSON
+    mock_find_files.return_value = [
+        TranslatableFile('dir1', '1.py', 'locdir1'),
+    ]
+    mock_read.side_effect = PYTHON_FILES
+
+    command = get_transifex_command()
+    call_command(command, 'push')
+
+    _, kwargs = mock_push_strings.call_args
+    assert kwargs['force_source_update'] is False
+
+
+def _push_output(details, verbose_output=False):
+    """Return the lines the push command prints for a completed job."""
+    command = get_transifex_command()
+    push = command.subcommands['push']
+    push.verbose_output = verbose_output
+    with mock.patch('transifex.common.console.Color.echo') as mock_echo:
+        push._show_push_results(
+            200, {'data': {'status': 'completed', 'details': details}})
+    return [c[0][0] for c in mock_echo.call_args_list]
+
+
+def test_push_results_show_updated_breakdown():
+    lines = _push_output({
+        'updated': 4, 'updated_source': 1, 'updated_metadata': 3,
+    })
+    assert ('[high]Updated strings:[end] '
+            '[warn]4 (source: 1, metadata only: 3)[end]') in lines
+
+
+def test_push_results_without_breakdown():
+    lines = _push_output({'updated': 2})
+    assert '[high]Updated strings:[end] [warn]2[end]' in lines
+
+
+def test_push_results_verbose_show_changes():
+    lines = _push_output({
+        'updated': 2, 'updated_source': 1, 'updated_metadata': 1,
+        'verbose': {'updated': [
+            {'key': 'a', 'string': 'a', 'changes': ['strings']},
+            {'key': 'b', 'string': 'b', 'changes': ['occurrences', 'tags']},
+        ]},
+    }, verbose_output=True)
+    assert ('  [high]Updated strings:[end] '
+            '[warn]2 (source: 1, metadata only: 1)[end]') in lines
+    assert '       [high]changes:[end] source' in lines
+    assert '       [high]changes:[end] occurrences, tags' in lines
