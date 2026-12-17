@@ -222,8 +222,8 @@ class TxNative(object):
             False appends them to existing tags.
         :param bool override_occurrences: True replaces all the occurrences of pushed strings.
             False appends them to existing occurrences.
-        :param bool force_source_update: True forces the update of the source strings.
-            False lets the normal revision logic handle the update.
+        :param bool force_source_update: True updates source strings even
+            if they match a previous revision. False skips them.
         :return: a tuple containing the status code and the content of the
             response
         :rtype: tuple

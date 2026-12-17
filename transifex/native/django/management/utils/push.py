@@ -93,8 +93,10 @@ class Push(CommandMixin):
             help=('Use "hash" or "source" based keys (default: source)'),
         )
         parser.add_argument(
-            '--force-source-update', action='store_true', dest='force_source_update', default=False,
-            help=('Force the update of the source strings'),
+            '--force-source-update', action='store_true',
+            dest='force_source_update', default=False,
+            help='Update source strings even if they match a previous '
+                 'revision',
         )
 
     def handle(self, *args, **options):
