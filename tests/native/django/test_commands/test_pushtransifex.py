@@ -471,3 +471,41 @@ def test_no_force_source_update_by_default(mock_find_files, mock_read,
 
     _, kwargs = mock_push_strings.call_args
     assert kwargs['force_source_update'] is False
+
+
+def _push_output(details, verbose_output=False):
+    """Return the lines the push command prints for a completed job."""
+    command = get_transifex_command()
+    push = command.subcommands['push']
+    push.verbose_output = verbose_output
+    with mock.patch('transifex.common.console.Color.echo') as mock_echo:
+        push._show_push_results(
+            200, {'data': {'status': 'completed', 'details': details}})
+    return [c[0][0] for c in mock_echo.call_args_list]
+
+
+def test_push_results_show_updated_breakdown():
+    lines = _push_output({
+        'updated': 4, 'updated_source': 1, 'updated_metadata': 3,
+    })
+    assert ('[high]Updated strings:[end] '
+            '[warn]4 (source: 1, metadata only: 3)[end]') in lines
+
+
+def test_push_results_without_breakdown():
+    lines = _push_output({'updated': 2})
+    assert '[high]Updated strings:[end] [warn]2[end]' in lines
+
+
+def test_push_results_verbose_show_changes():
+    lines = _push_output({
+        'updated': 2, 'updated_source': 1, 'updated_metadata': 1,
+        'verbose': {'updated': [
+            {'key': 'a', 'string': 'a', 'changes': ['strings']},
+            {'key': 'b', 'string': 'b', 'changes': ['occurrences', 'tags']},
+        ]},
+    }, verbose_output=True)
+    assert ('  [high]Updated strings:[end] '
+            '[warn]2 (source: 1, metadata only: 1)[end]') in lines
+    assert '       [high]changes:[end] source' in lines
+    assert '       [high]changes:[end] occurrences, tags' in lines
