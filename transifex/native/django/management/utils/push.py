@@ -92,6 +92,14 @@ class Push(CommandMixin):
             choices=['source', 'hash'],
             help=('Use "hash" or "source" based keys (default: source)'),
         )
+        parser.add_argument(
+            '--force-source-update', action='store_true',
+            dest='force_source_update', default=False,
+            help='Update source strings that differ from their current '
+                 'version, even if they match a previous revision. With '
+                 '--do-not-keep-translations, reverting a string deletes '
+                 'its translations',
+        )
 
     def handle(self, *args, **options):
         self.verbose_output = options['verbose_output']
@@ -108,6 +116,7 @@ class Push(CommandMixin):
         self.do_not_keep_translations = options['do_not_keep_translations']
         self.no_wait = options['no_wait']
         self.key_generator = options['key_generator']
+        self.force_source_update = options['force_source_update']
         extensions = options['extensions']
         if self.domain == 'djangojs':
             exts = extensions if extensions else ['js']
@@ -198,9 +207,12 @@ class Push(CommandMixin):
             'to Transifex...'.format(total)
         )
         status_code, response_content = tx.push_source_strings(
-            self.string_collection.strings.values(), self.purge,
-            self.do_not_keep_translations, self.override_tags,
-            self.override_occurrences
+            self.string_collection.strings.values(),
+            purge=self.purge,
+            do_not_keep_translations=self.do_not_keep_translations,
+            override_tags=self.override_tags,
+            override_occurrences=self.override_occurrences,
+            force_source_update=self.force_source_update,
         )
 
         if self.no_wait:
@@ -297,18 +309,33 @@ class Push(CommandMixin):
             Color.echo(file_list)
 
 
-    def _print_verbose_group(self, label, items):
+    @staticmethod
+    def _updated_breakdown(details):
+        """Return the split of updated strings into source and
+        metadata-only updates, or an empty string if the server does not
+        report it.
+
+        :param dict details: the details of the push job
+        """
+        source = details.get('updated_source')
+        metadata = details.get('updated_metadata')
+        if not isinstance(source, int) or not isinstance(metadata, int):
+            return ''
+        return ' (source: {}, metadata only: {})'.format(source, metadata)
+
+    def _print_verbose_group(self, label, items, suffix=''):
         """Print one verbose group (Created/Updated/etc) in a readable format.
 
         :param label: The label of the verbose group.
         :param items: The items to print like objects (with .string, .key,
-        .context, .occurrences).
+        .context, .occurrences and, for updated strings, .changes).
+        :param suffix: Text to print after the number of items.
         """
         if not items:
             return
 
-        Color.echo('  [high]{label}:[end] [warn]{n}[end]'.format(
-            label=label, n=len(items)
+        Color.echo('  [high]{label}:[end] [warn]{n}{suffix}[end]'.format(
+            label=label, n=len(items), suffix=suffix
         ))
 
         for i, item in enumerate(items, 1):
@@ -316,6 +343,10 @@ class Push(CommandMixin):
             key = item.get('key', '')
             ctx = ', '.join(item.get('context', []) or [])
             occ = ', '.join(item.get('occurrences', []) or [])
+            changes = ', '.join(
+                'source' if c == 'strings' else c
+                for c in item.get('changes', []) or []
+            )
 
             Color.echo(f'    [pink]{i}.[end] [green]"{s}"[end]')
             if key:
@@ -324,6 +355,8 @@ class Push(CommandMixin):
                 Color.echo(f'       [high]context:[end] {ctx}')
             if occ:
                 Color.echo(f'       [high]occurrences:[end] [file]{occ}[end]')
+            if changes:
+                Color.echo(f'       [high]changes:[end] {changes}')
 
     def _show_push_results(self, status_code, response_content):
         """Display results of pushing the source strings to CDS.
@@ -355,7 +388,8 @@ class Push(CommandMixin):
                     )
                     self._print_verbose_group(
                         'Updated strings',
-                        verbose.get('updated')
+                        verbose.get('updated'),
+                        self._updated_breakdown(details),
                     )
                     self._print_verbose_group(
                         'Deleted strings',
@@ -379,7 +413,9 @@ class Push(CommandMixin):
                     if updated > 0:
                         Color.echo(
                             '[high]Updated strings:[end] '
-                            '[warn]{updated}[end]'.format(updated=updated))
+                            '[warn]{updated}{breakdown}[end]'.format(
+                                updated=updated,
+                                breakdown=self._updated_breakdown(details)))
 
                     if deleted > 0:
                         Color.echo(

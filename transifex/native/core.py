@@ -208,7 +208,8 @@ class TxNative(object):
     def push_source_strings(self, strings, purge=False,
                             do_not_keep_translations=False,
                             override_tags=False,
-                            override_occurrences=False):
+                            override_occurrences=False,
+                            force_source_update=False):
         """Push the given source strings to the CDS.
 
         :param list strings: a list of SourceString objects
@@ -221,13 +222,22 @@ class TxNative(object):
             False appends them to existing tags.
         :param bool override_occurrences: True replaces all the occurrences of pushed strings.
             False appends them to existing occurrences.
+        :param bool force_source_update: True updates source strings that
+            differ from their current version, even if they match a previous
+            revision. False skips those matching a previous revision.
         :return: a tuple containing the status code and the content of the
             response
         :rtype: tuple
         """
         self._check_initialization()
         response = self._cds_handler.push_source_strings(
-            strings, purge, do_not_keep_translations, override_tags, override_occurrences)
+            strings,
+            purge=purge,
+            do_not_keep_translations=do_not_keep_translations,
+            override_tags=override_tags,
+            override_occurrences=override_occurrences,
+            force_source_update=force_source_update,
+        )
         return response.status_code, json.loads(response.content)
 
     def get_push_status(self, job_path):

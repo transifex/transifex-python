@@ -265,7 +265,8 @@ class CDSHandler(object):
     def push_source_strings(self, strings, purge=False,
                             do_not_keep_translations=False,
                             override_tags=False,
-                            override_occurrences=False):
+                            override_occurrences=False,
+                            force_source_update=False):
         """Push source strings to CDS.
 
         :param list(SourceString) strings: a list of `SourceString` objects
@@ -279,6 +280,9 @@ class CDSHandler(object):
             False appends them to existing tags.
         :param bool override_occurrences: True replaces all the occurrences of pushed strings.
             False appends them to existing occurrences.
+        :param bool force_source_update: True updates source strings that
+            differ from their current version, even if they match a previous
+            revision. False skips those matching a previous revision.
         :return: the HTTP response object
         :rtype: requests.Response
         """
@@ -292,18 +296,19 @@ class CDSHandler(object):
         response = None
 
         try:
+            meta = {
+                'purge': purge,
+                'keep_translations': not do_not_keep_translations,
+                'override_tags': override_tags,
+                'override_occurrences': override_occurrences,
+            }
+            # Sent only when set, so deliveries without the option still work
+            if force_source_update:
+                meta['force_source_update'] = True
             response = requests.post(
                 self.host + cds_url,
                 headers=self._get_headers(use_secret=True),
-                json={
-                    'data': data,
-                    'meta': {
-                        'purge': purge,
-                        'keep_translations': not do_not_keep_translations,
-                        'override_tags': override_tags,
-                        'override_occurrences': override_occurrences,
-                    },
-                }
+                json={'data': data, 'meta': meta},
             )
             response.raise_for_status()
 
