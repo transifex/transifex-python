@@ -34,7 +34,7 @@ If you are upgrading from the `1.x.x` version, please read this [migration guide
   }
   return JsonResponse(output)
   ```
-4. Push strings to your connected Transifex project `./manage.py transifex push`. Add `--force-source-update` to update source strings even when they match a previous revision.
+4. Push strings to your connected Transifex project `./manage.py transifex push`. Add `--force-source-update` to update source strings that differ from their current version, even when they match a previous revision. Combined with `--do-not-keep-translations`, reverting a string deletes its translations.
 5. When translations are added in your Transifex project are automatically made available
 
 To learn more about using Transifex Python toolkit check:

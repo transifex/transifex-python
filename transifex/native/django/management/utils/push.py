@@ -95,8 +95,10 @@ class Push(CommandMixin):
         parser.add_argument(
             '--force-source-update', action='store_true',
             dest='force_source_update', default=False,
-            help='Update source strings even if they match a previous '
-                 'revision',
+            help='Update source strings that differ from their current '
+                 'version, even if they match a previous revision. With '
+                 '--do-not-keep-translations, reverting a string deletes '
+                 'its translations',
         )
 
     def handle(self, *args, **options):
