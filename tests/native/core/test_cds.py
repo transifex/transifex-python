@@ -447,8 +447,8 @@ class TestCDSHandler(object):
 
     @responses.activate
     @pytest.mark.parametrize('kwargs, expected', [
-        ({}, False),
-        ({'force_source_update': False}, False),
+        ({}, None),
+        ({'force_source_update': False}, None),
         ({'force_source_update': True}, True),
     ])
     def test_push_source_strings_force_source_update(self, kwargs, expected):
@@ -467,7 +467,8 @@ class TestCDSHandler(object):
         cds_handler.push_source_strings([SourceString('a')], **kwargs)
 
         body = json.loads(responses.calls[0].request.body)
-        assert body['meta']['force_source_update'] is expected
+        # The key is left out unless set, for deliveries without it
+        assert body['meta'].get('force_source_update') is expected
 
     @responses.activate
     @patch('transifex.native.cds.logger')
